@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sans Detektif X-Ray: Misteri Bangun Ruang</title>
+  <!-- Tailwind CSS untuk tata letak & estetika HUD detektif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font ramah anak & nuansa teknologi detektif -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js dari CDN resmi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #090e1a;
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --cyan-glow: #22d3ee;
+      --emerald-glow: #34d399;
+      --gold-glow: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Latar belakang grid ruang investigasi */
+    .cyber-grid-bg {
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.14) 0%, rgba(9, 14, 26, 0.96) 70%),
+        linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Efek garis pemindai X-Ray di layar */
+    .xray-scanline {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(34, 211, 238, 0.04) 0px,
+        rgba(34, 211, 238, 0.04) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+    }
+
+    .xray-active .xray-scanline {
+      opacity: 1;
+    }
+
+    .xray-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 90px rgba(6, 182, 212, 0.35);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+    }
+
+    .xray-active .xray-vignette {
+      opacity: 1;
+    }
+
+    /* Animasi tombol X-Ray */
+    @keyframes pulseCyan {
+      0%, 100% { box-shadow: 0 0 15px rgba(34, 211, 238, 0.45), inset 0 0 10px rgba(34, 211, 238, 0.25); }
+      50% { box-shadow: 0 0 28px rgba(52, 211, 153, 0.75), inset 0 0 16px rgba(52, 211, 153, 0.4); }
+    }
+
+    .btn-xray-on {
+      animation: pulseCyan 2s infinite;
+      background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+      border-color: #a5f3fc;
+      color: #042f2e;
+    }
+
+    /* Floating feedback popup saat berhasil menandai elemen */
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.05); }
+      80% { opacity: 1; transform: translate(-50%, -24px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -38px) scale(0.95); }
+    }
+
+    .floating-badge {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      animation: floatUpFade 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scrollbar rapi untuk panel kasus di layar kecil */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.4);
+      border-radius: 9999px;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Tema klub detektif sekolah: papan tulis dan berkas kertas. */
+    :root {
+      --bg-dark: #e8dcc3;
+      --panel-bg: rgba(255, 250, 238, 0.96);
+      --cyan-glow: #168b83;
+      --emerald-glow: #32845a;
+      --gold-glow: #d68a24;
+    }
+
+    body.cyber-grid-bg {
+      background-color: #ddc69f;
+      background-image:
+        radial-gradient(ellipse at top, rgba(255, 248, 224, 0.9), transparent 68%),
+        repeating-linear-gradient(3deg, rgba(115, 77, 42, 0.035) 0 2px, transparent 2px 7px);
+      color: #293547;
+    }
+
+    body > header {
+      background: rgba(255, 250, 238, 0.97) !important;
+      border-color: #cbb58e !important;
+      box-shadow: 0 3px 12px rgba(72, 53, 29, 0.12);
+    }
+
+    body > header > div:first-child > div:first-child {
+      background: linear-gradient(135deg, #f3b84b, #ee7958) !important;
+      box-shadow: 0 4px 10px rgba(176, 100, 44, 0.2) !important;
+    }
+
+    body > header > div:first-child > div:first-child svg {
+      color: #432f27 !important;
+    }
+
+    body > header h1,
+    body > header p,
+    body > header .text-slate-400 {
+      color: #344153 !important;
+    }
+
+    body > header h1 .text-cyan-400 {
+      color: #167f78 !important;
+    }
+
+    body > header .bg-cyan-500\/20 {
+      background: #e4f2df !important;
+      color: #326b4d !important;
+      border-color: #a9c8a9 !important;
+    }
+
+    body > header .bg-slate-800 {
+      background: #fffdf6 !important;
+      border-color: #d8c8a9 !important;
+      color: #48606a !important;
+    }
+
+    body > header .border-amber-400\/30 {
+      background: #fff5d9 !important;
+      border-color: #e4c47d !important;
+    }
+
+    body > header .text-amber-300 {
+      color: #9a5c14 !important;
+    }
+
+    body > nav {
+      background: rgba(248, 240, 222, 0.98) !important;
+      border-color: #cbb58e !important;
+    }
+
+    body > nav > span {
+      color: #795b36 !important;
+    }
+
+    #case-tabs button {
+      background: #fffaf0 !important;
+      border-color: #d8c8a9 !important;
+      color: #5a6470 !important;
+      box-shadow: 0 1px 2px rgba(72, 53, 29, 0.08);
+    }
+
+    #case-tabs button.border-cyan-400 {
+      background: #dcefe3 !important;
+      border-color: #559979 !important;
+      color: #245c48 !important;
+    }
+
+    main > div:first-child {
+      background-color: #38564d;
+      background-image:
+        radial-gradient(ellipse at 50% 42%, rgba(119, 158, 118, 0.25), transparent 62%),
+        repeating-linear-gradient(0deg, transparent 0 31px, rgba(225, 238, 199, 0.035) 32px 33px);
+      box-shadow: inset 0 0 35px rgba(20, 39, 34, 0.3);
+    }
+
+    main > aside {
+      background: #f8f0de !important;
+      border-color: #cbb58e !important;
+      color: #293547;
+    }
+
+    main > aside [class*="bg-slate-800"] {
+      background: #fffaf0 !important;
+      border-color: #dfcfad !important;
+    }
+
+    main > aside [class*="bg-slate-900"] {
+      background: #f1e7d2 !important;
+      border-color: #dfcfad !important;
+    }
+
+    main > aside .text-white,
+    main > aside .text-slate-200,
+    main > aside .text-slate-300 {
+      color: #344153 !important;
+    }
+
+    main > aside .text-slate-400 {
+      color: #71644f !important;
+    }
+
+    main > aside .text-cyan-300 {
+      color: #247f78 !important;
+    }
+
+    main > aside .text-amber-300 {
+      color: #a56816 !important;
+    }
+
+    main > aside .text-pink-300 {
+      color: #a83e62 !important;
+    }
+
+    main > aside .text-sky-300 {
+      color: #26708a !important;
+    }
+
+    main > aside .text-emerald-300 {
+      color: #32754f !important;
+    }
+
+    main > aside #btn-xray {
+      background: linear-gradient(135deg, #e1f1d8, #c9e8d8) !important;
+      border-color: #559979 !important;
+      color: #245c48 !important;
+      box-shadow: 0 4px 10px rgba(55, 116, 79, 0.15);
+    }
+
+    main > aside #btn-xray:hover {
+      background: linear-gradient(135deg, #d2eac8, #b9dfca) !important;
+    }
+
+    main > aside #btn-xray.btn-xray-on {
+      background: linear-gradient(135deg, #8fd3a9, #d9e97b) !important;
+      border-color: #4a9364 !important;
+      color: #214b35 !important;
+      animation: pulseCyan 2s infinite;
+    }
+
+    main > aside button[onclick="resetCurrentCase()"] {
+      color: #78552e !important;
+    }
+
+    #victory-modal > div,
+    #help-modal > div {
+      background: #fffaf0 !important;
+      border-color: #d8b96f !important;
+      color: #344153;
+    }
+
+    #victory-modal .bg-slate-800,
+    #help-modal .bg-slate-800 {
+      background: #f1e7d2 !important;
+      border-color: #dfcfad !important;
+    }
+
+    #victory-modal .bg-slate-900,
+    #help-modal .bg-slate-900 {
+      background: #fffaf0 !important;
+    }
+
+    #victory-modal .text-white,
+    #help-modal .text-white,
+    #victory-modal .text-slate-200,
+    #help-modal .text-slate-200,
+    #victory-modal .text-slate-300,
+    #help-modal .text-slate-300 {
+      color: #344153 !important;
+    }
+
+    #victory-modal .text-slate-400,
+    #help-modal .text-slate-400 {
+      color: #71644f !important;
+    }
+
+    #help-modal .text-cyan-300,
+    #help-modal .text-emerald-300,
+    #help-modal .text-amber-300 {
+      color: #39745f !important;
+    }
+  </style>
+</head>
+<body class="cyber-grid-bg h-screen w-screen flex flex-col overflow-hidden">
+
+  <!-- Efek Overlay Mode X-Ray -->
+  <div id="xray-overlay-lines" class="xray-scanline"></div>
+  <div id="xray-overlay-vignette" class="xray-vignette"></div>
+
+  <!-- HEADER: Pusat Komando Biro Investigasi Geometri -->
+  <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 md:px-6 md:py-3 bg-slate-900/90 border-b border-cyan-500/25 backdrop-blur-md">
+    <!-- Logo & Judul -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+        <!-- Ikon Kaca Pembesar X-Ray SVG -->
+        <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 8v6m-3-3h6" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base md:text-xl font-bold tracking-wide text-white leading-tight">
+            SANS Detektif <span class="text-cyan-400">X-Ray</span>
+          </h1>
+          <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+            Klub Detektif SMP
+          </span>
+        </div>
+        <p class="text-[11px] md:text-xs text-slate-400">Misi sekolah: bongkar rahasia bangun ruang 3D</p>
+      </div>
+    </div>
+
+    <!-- Pangkat Agen & Pemilih Kasus -->
+    <div class="flex items-center gap-2 md:gap-3">
+      <!-- Lencana Pangkat -->
+      <div class="flex items-center gap-2 bg-slate-800/90 border border-amber-400/30 px-2.5 py-1.5 rounded-xl">
+        <span class="text-base md:text-lg" id="rank-icon">🕵️</span>
+        <div class="leading-tight">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">Pangkat Agen</div>
+          <div id="agent-rank" class="text-xs md:text-sm font-bold text-amber-300">Detektif Junior</div>
+        </div>
+      </div>
+
+      <!-- Tombol Suara -->
+      <button id="btn-audio" onclick="toggleAudio()" title="Suara Efek"
+        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-cyan-300 transition active:scale-95">
+        <svg id="icon-sound-on" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="icon-sound-off" class="w-5 h-5 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+      </button>
+
+      <!-- Tombol Bantuan Singkat -->
+      <button onclick="openHelpModal()" title="Cara Bermain"
+        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-amber-300 transition active:scale-95 font-bold text-sm px-3">
+        ?
+      </button>
+    </div>
+  </header>
+
+  <!-- PILIHAN KASUS (TABS) -->
+  <nav class="relative z-20 flex items-center gap-1.5 px-3 py-2 md:px-6 bg-slate-950/75 border-b border-slate-800 overflow-x-auto shrink-0">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Berkas Kasus:</span>
+    <div id="case-tabs" class="flex items-center gap-1.5">
+      <!-- Diisi secara dinamis oleh JS -->
+    </div>
+  </nav>
+
+  <!-- AREA UTAMA: Viewport 3D + Panel Berkas Detektif -->
+  <main class="relative flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- VIEWPORT 3D INTERAKTIF -->
+    <div class="relative flex-1 h-[54vh] lg:h-full overflow-hidden">
+      <div id="canvas-container"></div>
+
+      <!-- Indikator Status Pemindai di Pojok Kiri Atas Viewport -->
+      <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1.5">
+        <div id="scanner-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/85 border border-slate-700 backdrop-blur-md text-xs font-semibold text-slate-300 shadow-md">
+          <span id="scanner-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="scanner-status-text">MODE NORMAL (Permukaan Solid)</span>
+        </div>
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400">
+          <span>🖱️ / 👆 Seret untuk memutar 360° • Klik bagian bangun ruang</span>
+        </div>
+      </div>
+
+      <!-- Toast Pesan Detektif (Misal: "Sudah terdeteksi, Agen!") -->
+      <div id="detective-toast" class="absolute top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs md:text-sm font-semibold shadow-xl flex items-center gap-2">
+          <span>🔎</span>
+          <span id="detective-toast-text">Sudah terdeteksi, Agen!</span>
+        </div>
+      </div>
+
+      <!-- TOOLBAR ALAT DETEKTIF (Bawah Tengah Viewport 3D) -->
+      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 w-[95%] max-w-xl flex flex-col items-center gap-2">
+        <!-- Pemilih Fokus Alat (Semua / Titik Sudut / Rusuk / Sisi) -->
+        <div class="flex items-center justify-center gap-1 p-1 rounded-2xl bg-slate-900/90 border border-slate-700/80 backdrop-blur-md shadow-xl w-full sm:w-auto">
+          <button onclick="setToolMode('all')" id="tool-all"
+            class="tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950">
+            <span>🎯</span><span>Semua</span>
+          </button>
+          <button onclick="setToolMode('vertex')" id="tool-vertex"
+            class="tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block"></span><span>Titik Sudut</span>
+          </button>
+          <button onclick="setToolMode('edge')" id="tool-edge"
+            class="tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800">
+            <span class="w-3 h-1 bg-sky-400 rounded inline-block"></span><span>Rusuk</span>
+          </button>
+          <button onclick="setToolMode('face')" id="tool-face"
+            class="tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800">
+            <span class="w-2.5 h-2.5 bg-emerald-400 rounded-sm inline-block"></span><span>Sisi</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL KANAN / BAWAH: BUKU CATATAN DETEKTIF (CASE FILE) -->
+    <aside class="relative z-20 w-full lg:w-96 h-[46vh] lg:h-full bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-cyan-500/25 backdrop-blur-md flex flex-col justify-between p-3.5 md:p-5 overflow-y-auto shrink-0">
+
+      <div class="space-y-3.5">
+        <!-- Judul & Briefing Misi -->
+        <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="case-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              KASUS #01
+            </span>
+            <span id="case-status-tag" class="text-[11px] font-semibold text-cyan-300">
+              Sedang Diselidiki
+            </span>
+          </div>
+          <h2 id="case-title" class="text-lg md:text-xl font-bold text-white mb-1">
+            Brankas Kubus Misterius
+          </h2>
+          <p id="case-briefing" class="text-xs md:text-sm text-slate-300 leading-relaxed">
+            Pindai seluruh bagian brankas ini! Aktifkan <b>Mode X-Ray</b> untuk melihat titik sudut, rusuk, dan sisi yang tersembunyi di belakang.
+          </p>
+          <div class="mt-2.5 rounded-xl border border-amber-300/50 bg-amber-400/10 px-3 py-2">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-amber-300">📌 Contoh di sekitar kita</div>
+            <p id="case-example" class="mt-0.5 text-xs text-slate-300 leading-relaxed">Dadu dan Rubik.</p>
+          </div>
+        </div>
+
+        <!-- TOMBOL UTAMA: AKTIFKAN X-RAY -->
+        <div class="flex gap-2">
+          <button id="btn-xray" onclick="toggleXRay()"
+            class="flex-1 py-3 px-4 rounded-2xl font-display font-bold text-sm md:text-base tracking-wide border-2 border-cyan-400/70 bg-slate-800 text-cyan-300 hover:bg-slate-700 transition-all flex items-center justify-center gap-2.5 shadow-lg cursor-pointer active:scale-98">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span id="btn-xray-label">AKTIFKAN X-RAY</span>
+          </button>
+
+          <button onclick="resetCurrentCase()" title="Ulangi Pemindaian Kasus Ini"
+            class="px-3.5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-300 hover:text-white transition active:scale-95 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- CHECKLIST BUKTI GEOMETRI -->
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Catatan Bukti Unsur</span>
+            <span id="total-progress-text" class="text-xs font-bold text-amber-300">0% Terungkap</span>
+          </div>
+
+          <!-- Progress Titik Sudut -->
+          <div onclick="setToolMode('vertex')" class="cursor-pointer p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 transition">
+            <div class="flex items-center justify-between text-xs md:text-sm mb-1.5">
+              <span class="font-semibold text-pink-300 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+                Titik Sudut (Pojok/Puncak)
+              </span>
+              <span id="count-vertex" class="font-display font-bold text-white">0 / 8</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="bar-vertex" class="h-full bg-gradient-to-r from-pink-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Progress Rusuk -->
+          <div onclick="setToolMode('edge')" class="cursor-pointer p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 transition">
+            <div class="flex items-center justify-between text-xs md:text-sm mb-1.5">
+              <span class="font-semibold text-sky-300 flex items-center gap-2">
+                <span class="w-3 h-1 bg-sky-400 rounded"></span>
+                Rusuk (Garis/Lengkung)
+              </span>
+              <span id="count-edge" class="font-display font-bold text-white">0 / 12</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="bar-edge" class="h-full bg-gradient-to-r from-sky-400 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Progress Sisi -->
+          <div onclick="setToolMode('face')" class="cursor-pointer p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 transition">
+            <div class="flex items-center justify-between text-xs md:text-sm mb-1.5">
+              <span class="font-semibold text-emerald-300 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-emerald-400 rounded-sm"></span>
+                Sisi (Datar/Lengkung)
+              </span>
+              <span id="count-face" class="font-display font-bold text-white">0 / 6</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="bar-face" class="h-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Petunjuk Pintasan Bawah -->
+      <div class="pt-2 text-center text-[11px] text-slate-400">
+        Tips: Tekan <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-cyan-300 font-mono">Spasi</kbd> untuk menyalakan/mematikan X-Ray!
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL KEMENANGAN: KASUS TERPECAHKAN -->
+  <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border-2 border-amber-400/70 p-6 text-center shadow-2xl shadow-amber-500/20 transform transition-all">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30">
+        🏆
+      </div>
+      <span class="inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mb-2">
+        Brankas Terbuka!
+      </span>
+      <h2 id="victory-title" class="text-2xl font-bold text-white mb-1">Kasus Terpecahkan!</h2>
+      <p id="victory-desc" class="text-sm text-slate-300 mb-4">
+        Kerja bagus, Agen! Kamu berhasil memindai seluruh struktur <b>Kubus</b>.
+      </p>
+
+      <!-- Ringkasan Fakta Geometri -->
+      <div class="grid grid-cols-3 gap-2 mb-4 bg-slate-800/90 p-3 rounded-2xl border border-slate-700">
+        <div class="p-2 rounded-xl bg-slate-900/90">
+          <div id="vic-v" class="text-xl font-display font-bold text-pink-400">8</div>
+          <div class="text-[11px] text-slate-400 font-semibold">Titik Sudut</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-900/90">
+          <div id="vic-e" class="text-xl font-display font-bold text-sky-400">12</div>
+          <div class="text-[11px] text-slate-400 font-semibold">Rusuk</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-900/90">
+          <div id="vic-f" class="text-xl font-display font-bold text-emerald-400">6</div>
+          <div class="text-[11px] text-slate-400 font-semibold">Sisi</div>
+        </div>
+      </div>
+
+      <!-- Fakta Menarik Detektif -->
+      <div id="victory-funfact" class="text-xs text-cyan-200 bg-cyan-950/60 border border-cyan-500/30 rounded-xl p-3 mb-5 text-left leading-relaxed">
+        💡 <b>Catatan Biro:</b> Kubus memiliki 6 sisi berbentuk persegi yang semuanya sama besar!
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="closeVictoryModal()"
+          class="flex-1 py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+          Lihat Objek
+        </button>
+        <button id="btn-next-case" onclick="nextCase()"
+          class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-display font-bold text-sm shadow-lg shadow-cyan-500/25 transition">
+          Kasus Berikutnya ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARA BERMAIN -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-cyan-500/40 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🕵️‍♂️</span> Panduan Agen X-Ray
+        </h2>
+        <button onclick="closeHelpModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <ul class="space-y-3 text-sm text-slate-300 mb-5">
+        <li class="flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold text-xs mt-0.5">1</span>
+          <span><b>Putar 360°:</b> Seret layar dengan jari atau mouse untuk melihat bangun ruang dari segala arah.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-xs mt-0.5">2</span>
+          <span><b>Nyalakan Pemindai X-Ray:</b> Klik tombol <b>AKTIFKAN X-RAY</b> untuk menembus permukaan benda dan melihat kerangka tersembunyi di belakang!</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-xs mt-0.5">3</span>
+          <span><b>Tap & Tandai:</b> Klik langsung pada setiap <b>Titik Sudut</b> (pojok), <b>Rusuk</b> (garis), dan <b>Sisi</b> (permukaan) hingga menyala emas dan lengkap!</span>
+        </li>
+      </ul>
+      <button onclick="closeHelpModal()"
+        class="w-full py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm transition">
+        Siap Bertugas, Komandan!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA KASUS BANGUN RUANG (9 LEVEL DETEKTIF: SISI DATAR & SISI LENGKUNG)
+    // =========================================================================
+    const CASES = [
+      {
+        id: 0,
+        code: "KASUS #01",
+        shortName: "1. Kubus",
+        title: "Brankas Kubus Misterius",
+        shapeName: "Kubus",
+        shapeType: "polyhedron",
+        briefing: "Sebuah brankas berbentuk <b>Kubus</b> ditemukan terkunci! Aktifkan <b>Mode X-Ray</b> untuk memindai seluruh titik sudut, rusuk, dan sisi yang tersembunyi di bagian belakang.",
+        realExample: "Dadu, Rubik, dan kotak kado berbentuk kubus.",
+        funFact: "Kubus punya 6 sisi berbentuk persegi yang sama luas, 12 rusuk sama panjang, dan 8 titik sudut!",
+        buildGeometry: () => {
+          const s = 1.35;
+          const vertices = [
+            [-s, -s,  s], [ s, -s,  s], [ s,  s,  s], [-s,  s,  s], // 0,1,2,3 (Depan)
+            [-s, -s, -s], [ s, -s, -s], [ s,  s, -s], [-s,  s, -s]  // 4,5,6,7 (Belakang)
+          ];
+          const edges = [
+            [0,1], [1,2], [2,3], [3,0], // Depan
+            [4,5], [5,6], [6,7], [7,4], // Belakang
+            [0,4], [1,5], [2,6], [3,7]  // Penghubung
+          ];
+          const faces = [
+            [0, 1, 2, 3], // Depan
+            [5, 4, 7, 6], // Belakang
+            [3, 2, 6, 7], // Atas
+            [4, 5, 1, 0], // Bawah
+            [1, 5, 6, 2], // Kanan
+            [4, 0, 3, 7]  // Kiri
+          ];
+          return { vertices, edges, faces };
+        }
+      },
+      {
+        id: 1,
+        code: "KASUS #02",
+        shortName: "2. Balok",
+        title: "Peti Kontainer Balok",
+        shapeName: "Balok",
+        shapeType: "polyhedron",
+        briefing: "Peti logistik berbentuk <b>Balok</b> disita di pelabuhan! Perhatikan panjang, lebar, dan tingginya yang berbeda. Pindai seluruh 8 titik sudut, 12 rusuk, dan 6 sisinya.",
+        realExample: "Buku pelajaran, kotak sepatu, dan penghapus.",
+        funFact: "Balok mirip dengan kubus (punya 6 sisi, 12 rusuk, dan 8 titik sudut), tetapi sisi-sisinya berbentuk persegi panjang dengan 3 pasang sisi berhadapan yang sama besar!",
+        buildGeometry: () => {
+          const px = 1.65; // Panjang setengah (total 3.3 -> proporsi jelas)
+          const py = 0.85; // Tinggi setengah
+          const pz = 1.05; // Lebar setengah
+          const vertices = [
+            [-px, -py,  pz], [ px, -py,  pz], [ px,  py,  pz], [-px,  py,  pz],
+            [-px, -py, -pz], [ px, -py, -pz], [ px,  py, -pz], [-px,  py, -pz]
+          ];
+          const edges = [
+            [0,1], [1,2], [2,3], [3,0],
+            [4,5], [5,6], [6,7], [7,4],
+            [0,4], [1,5], [2,6], [3,7]
+          ];
+          const faces = [
+            [0, 1, 2, 3],
+            [5, 4, 7, 6],
+            [3, 2, 6, 7],
+            [4, 5, 1, 0],
+            [1, 5, 6, 2],
+            [4, 0, 3, 7]
+          ];
+          return { vertices, edges, faces };
+        }
+      },
+      {
+        id: 2,
+        code: "KASUS #03",
+        shortName: "3. Prisma Segitiga",
+        title: "Kapsul Prisma Segitiga",
+        shapeName: "Prisma Segitiga",
+        shapeType: "polyhedron",
+        briefing: "Agen menemukan kapsul rahasia berbentuk <b>Prisma Segitiga</b>. Bagian alas dan tutupnya berbentuk segitiga! Tandai semua unsur penyusunnya.",
+        realExample: "Tenda kemah dan atap rumah berbentuk prisma segitiga.",
+        funFact: "Prisma Segitiga memiliki 5 sisi (2 segitiga alas & tutup + 3 persegi panjang sisi tegak), 9 rusuk, dan 6 titik sudut.",
+        buildGeometry: () => {
+          const r = 1.45;
+          const h = 1.45;
+          const angles = [Math.PI / 2, Math.PI / 2 + (2 * Math.PI / 3), Math.PI / 2 + (4 * Math.PI / 3)];
+          const vertices = [];
+          angles.forEach(a => vertices.push([Math.cos(a) * r, h, Math.sin(a) * r]));
+          angles.forEach(a => vertices.push([Math.cos(a) * r, -h, Math.sin(a) * r]));
+
+          const edges = [
+            [0,1], [1,2], [2,0],
+            [3,4], [4,5], [5,3],
+            [0,3], [1,4], [2,5]
+          ];
+          const faces = [
+            [0, 2, 1],
+            [3, 4, 5],
+            [0, 1, 4, 3],
+            [1, 2, 5, 4],
+            [2, 0, 3, 5]
+          ];
+          return { vertices, edges, faces };
+        }
+      },
+      {
+        id: 3,
+        code: "KASUS #04",
+        shortName: "4. Limas Segi Empat",
+        title: "Piramida Limas Segi Empat",
+        shapeName: "Limas Segi Empat",
+        shapeType: "polyhedron",
+        briefing: "Artefak kuno berbentuk <b>Limas Segi Empat</b> menyimpan sandi rahasia di puncaknya! Pindai 1 titik puncak dan 4 titik sudut alasnya.",
+        realExample: "Miniatur piramida dan beberapa bentuk atap gazebo.",
+        funFact: "Limas Segi Empat memiliki 1 titik puncak tajam di atas, alas berbentuk segi empat, 5 sisi, 8 rusuk, dan 5 titik sudut.",
+        buildGeometry: () => {
+          const s = 1.45;
+          const yBase = -1.15;
+          const yApex = 1.55;
+          const vertices = [
+            [0, yApex, 0],
+            [-s, yBase,  s],
+            [ s, yBase,  s],
+            [ s, yBase, -s],
+            [-s, yBase, -s]
+          ];
+          const edges = [
+            [1,2], [2,3], [3,4], [4,1],
+            [0,1], [0,2], [0,3], [0,4]
+          ];
+          const faces = [
+            [1, 4, 3, 2],
+            [0, 1, 2],
+            [0, 2, 3],
+            [0, 3, 4],
+            [0, 4, 1]
+          ];
+          return { vertices, edges, faces };
+        }
+      },
+      {
+        id: 4,
+        code: "KASUS #05",
+        shortName: "5. Tabung",
+        title: "Kapsul Silinder Tabung",
+        shapeName: "Tabung",
+        shapeType: "cylinder",
+        briefing: "Waspada, Agen! <b>Tabung</b> adalah bangun ruang sisi lengkung. Ia <b>tidak punya titik sudut (0)</b>! Temukan 2 rusuk lengkung melingkar serta 3 sisinya (tutup atas, alas bawah, dan selimut tabung).",
+        realExample: "Kaleng minuman, gelas, dan tempat pensil berbentuk tabung.",
+        funFact: "Tabung memiliki 3 sisi (tutup atas & alas bawah berbentuk lingkaran, serta 1 selimut tabung lengkung), 2 rusuk lengkung melingkar, dan 0 titik sudut!",
+        buildGeometry: () => ({
+          vertexCount: 0,
+          edgeCount: 2,
+          faceCount: 3,
+          radius: 1.25,
+          height: 2.5
+        })
+      },
+      {
+        id: 5,
+        code: "KASUS #06",
+        shortName: "6. Kerucut",
+        title: "Suar Rahasia Kerucut",
+        shapeName: "Kerucut",
+        shapeType: "cone",
+        briefing: "Pemancar sinyal berbentuk <b>Kerucut</b> terdeteksi! Pindai <b>1 titik puncak</b> di atas, <b>1 rusuk lengkung</b> di lingkaran alas, serta <b>2 sisinya</b> (alas lingkaran dan selimut kerucut).",
+        realExample: "Topi ulang tahun, cone es krim, dan kerucut lalu lintas.",
+        funFact: "Kerucut (seperti topi ulang tahun atau tumpeng!) memiliki 2 sisi (1 alas lingkaran + 1 selimut lengkung), 1 rusuk lengkung, dan 1 titik puncak.",
+        buildGeometry: () => ({
+          vertexCount: 1,
+          edgeCount: 1,
+          faceCount: 2,
+          radius: 1.38,
+          height: 2.65
+        })
+      },
+      {
+        id: 6,
+        code: "KASUS #07",
+        shortName: "7. Bola",
+        title: "Inti Energi Bola",
+        shapeName: "Bola",
+        shapeType: "sphere",
+        briefing: "Objek unik ditemukan! <b>Bola</b> hanya memiliki <b>1 sisi lengkung penuh</b>, <b>0 rusuk</b>, dan <b>0 titik sudut</b>. Nyalakan X-Ray untuk melihat kisi koordinat dalamnya, lalu ketuk permukaannya!",
+        realExample: "Bola sepak, bola basket, dan kelereng.",
+        funFact: "Bola adalah bangun ruang paling simetris: hanya punya 1 sisi lengkung tertutup, tanpa rusuk (0), dan tanpa titik sudut (0)!",
+        buildGeometry: () => ({
+          vertexCount: 0,
+          edgeCount: 0,
+          faceCount: 1,
+          radius: 1.5
+        })
+      },
+      {
+        id: 7,
+        code: "KASUS #08",
+        shortName: "8. Prisma Segi Enam",
+        title: "Menara Prisma Segi Enam",
+        shapeName: "Prisma Segi Enam",
+        shapeType: "polyhedron",
+        briefing: "Tantangan tingkat lanjut! Menara kristal <b>Prisma Segi Enam</b> punya banyak rusuk tersembunyi di balik bayangan. Gunakan X-Ray agar tidak ada yang terlewat!",
+        realExample: "Pensil kayu dengan penampang berbentuk segi enam.",
+        funFact: "Prisma Segi Enam (seperti bentuk pensil kayu!) punya 8 sisi, 18 rusuk, dan 12 titik sudut.",
+        buildGeometry: () => {
+          const r = 1.42;
+          const h = 1.35;
+          const vertices = [];
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            vertices.push([Math.cos(a) * r, h, Math.sin(a) * r]);
+          }
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            vertices.push([Math.cos(a) * r, -h, Math.sin(a) * r]);
+          }
+          const edges = [];
+          const faces = [];
+          const topFace = [];
+          const botFace = [];
+          for (let i = 0; i < 6; i++) {
+            const next = (i + 1) % 6;
+            edges.push([i, next]);
+            edges.push([i + 6, next + 6]);
+            edges.push([i, i + 6]);
+            faces.push([i, next, next + 6, i + 6]);
+            topFace.unshift(i);
+            botFace.push(i + 6);
+          }
+          faces.push(topFace);
+          faces.push(botFace);
+          return { vertices, edges, faces };
+        }
+      },
+      {
+        id: 8,
+        code: "KASUS #09",
+        shortName: "9. Limas Segitiga",
+        title: "Misi Akhir: Limas Segitiga",
+        shapeName: "Limas Segitiga",
+        shapeType: "polyhedron",
+        briefing: "Misi penentu pangkat tertinggi! Periksa inti energi <b>Limas Segitiga</b> ini. Semua sisinya berbentuk segitiga. Pastikan tidak tertukar dengan Prisma Segitiga!",
+        realExample: "Dadu bersisi empat dan hiasan berbentuk tetrahedron.",
+        funFact: "Limas Segitiga (Tetrahedron) adalah bangun ruang bersisi datar paling sederhana: hanya punya 4 sisi segitiga, 6 rusuk, dan 4 titik sudut!",
+        buildGeometry: () => {
+          const r = 1.55;
+          const yBase = -1.05;
+          const yApex = 1.55;
+          const vertices = [
+            [0, yApex, 0]
+          ];
+          for (let i = 0; i < 3; i++) {
+            const a = Math.PI / 2 + (i * 2 * Math.PI) / 3;
+            vertices.push([Math.cos(a) * r, yBase, Math.sin(a) * r]);
+          }
+          const edges = [
+            [1,2], [2,3], [3,1],
+            [0,1], [0,2], [0,3]
+          ];
+          const faces = [
+            [1, 3, 2],
+            [0, 1, 2],
+            [0, 2, 3],
+            [0, 3, 1]
+          ];
+          return { vertices, edges, faces };
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. SINTESIS EFEK SUARA (WEB AUDIO API - TANPA FILE EKSTERNAL)
+    // =========================================================================
+    let audioEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!audioEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'vertex') {
+        // Ping jernih nada tinggi
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'edge') {
+        // Klik tekno tajam
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.1);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'face') {
+        // Chime lembut
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.22);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } else if (type === 'xray-on') {
+        // Sapuan pemindai naik
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.25);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      } else if (type === 'xray-off') {
+        // Sapuan pemindai turun
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.2);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'already') {
+        // Nada lembut pengingat
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.setValueAtTime(260, now + 0.08);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'win') {
+        // Fanfare kemenangan 4 nada
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          const t = now + idx * 0.11;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          o.start(t);
+          o.stop(t + 0.36);
+        });
+      }
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !audioEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', audioEnabled);
+      if (audioEnabled) playSound('vertex');
+    }
+
+    // =========================================================================
+    // 3. STATE GAME, MATERIAL 3D, & INISIALISASI SCENE THREE.JS
+    // =========================================================================
+    let currentCaseIndex = 0;
+    let isXRayMode = false;
+    let currentToolMode = 'all';
+    let currentShapeData = { vertexCount: 0, edgeCount: 0, faceCount: 0 };
+
+    const discoveredVertices = new Set();
+    const discoveredEdges = new Set();
+    const discoveredFaces = new Set();
+    const solvedCases = new Set();
+
+    let scene, camera, renderer, shapeGroup, raycaster, pointerNDC;
+    let vertexMeshes = [];
+    let edgeMeshes = [];
+    let faceMeshes = [];
+    let xrayBackLineSegments = null;
+    let hoveredObject = null;
+
+    let isDragging = false;
+    let dragMoved = false;
+    let prevPointer = { x: 0, y: 0 };
+    let targetRotation = { x: 0.42, y: -0.58 };
+    let currentRotation = { x: 0.42, y: -0.58 };
+    let targetZoom = 5.4;
+    let currentZoom = 5.4;
+
+    const MATERIALS = {
+      faceNormal: new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.35,
+        metalness: 0.25,
+        side: THREE.DoubleSide
+      }),
+      faceXRay: new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      }),
+      faceHover: new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      }),
+      faceDiscoveredNormal: new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.35,
+        roughness: 0.3,
+        side: THREE.DoubleSide
+      }),
+      faceDiscoveredXRay: new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      }),
+      edgeNormal: new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.3,
+        roughness: 0.3
+      }),
+      edgeXRay: new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        transparent: true,
+        opacity: 0.52,
+        depthTest: false
+      }),
+      edgeHover: new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        depthTest: false
+      }),
+      edgeDiscovered: new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.75,
+        roughness: 0.2,
+        depthTest: false
+      }),
+      vertexNormal: new THREE.MeshStandardMaterial({
+        color: 0xf472b6,
+        emissive: 0xdb2777,
+        emissiveIntensity: 0.45,
+        roughness: 0.2
+      }),
+      vertexXRay: new THREE.MeshBasicMaterial({
+        color: 0xf472b6,
+        transparent: true,
+        opacity: 0.9,
+        depthTest: false
+      }),
+      vertexHover: new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        depthTest: false
+      }),
+      vertexDiscovered: new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.95,
+        roughness: 0.15,
+        depthTest: false
+      })
+    };
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight * 0.6;
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(0, 0, currentZoom);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Pencahayaan ruang investigasi 3D
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 1.1);
+      dirLight1.position.set(5, 7, 6);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xfbbf24, 0.55);
+      dirLight2.position.set(-5, -4, -5);
+      scene.add(dirLight2);
+
+      shapeGroup = new THREE.Group();
+      scene.add(shapeGroup);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      setupPointerEvents(container);
+      window.addEventListener('resize', onWindowResize);
+
+      // Pintasan tombol Spasi untuk menyalakan/mematikan X-Ray
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleXRay();
+        }
+      });
+
+      loadCase(0);
+      animate();
+    }
+
+    // =========================================================================
+    // 4. PEMBANGUNAN GEOMETRI 3D INTERAKTIF (SISI DATAR & SISI LENGKUNG)
+    // =========================================================================
+    function clearShapeGroup() {
+      while (shapeGroup.children.length > 0) {
+        const obj = shapeGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        shapeGroup.remove(obj);
+      }
+      vertexMeshes = [];
+      edgeMeshes = [];
+      faceMeshes = [];
+      xrayBackLineSegments = null;
+      hoveredObject = null;
+    }
+
+    // Helper membuat rusuk cincin melingkar (untuk Tabung & Kerucut) + garis putus-putus X-Ray
+    function createCircularEdge(radius, yPos, edgeIndex, dashedPointsList) {
+      // Visual cincin torus
+      const torusGeo = new THREE.TorusGeometry(radius, 0.052, 14, 64);
+      const torusMesh = new THREE.Mesh(torusGeo, isXRayMode ? MATERIALS.edgeXRay : MATERIALS.edgeNormal);
+      torusMesh.rotation.x = Math.PI / 2;
+      torusMesh.position.y = yPos;
+      torusMesh.userData = { type: 'edge', index: edgeIndex };
+
+      // Hitbox cincin lebih tebal agar ramah klik/sentuh
+      const hitGeo = new THREE.TorusGeometry(radius, 0.15, 10, 48);
+      const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+      const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+      hitMesh.rotation.x = Math.PI / 2;
+      hitMesh.position.y = yPos;
+      hitMesh.userData = { type: 'edge', index: edgeIndex, visualMesh: torusMesh };
+
+      shapeGroup.add(torusMesh);
+      shapeGroup.add(hitMesh);
+      edgeMeshes.push({ visual: torusMesh, hitbox: hitMesh });
+
+      // Segmen garis keliling lingkaran untuk efek putus-putus saat Mode X-Ray aktif
+      const segs = 64;
+      for (let i = 0; i < segs; i++) {
+        const a1 = (i / segs) * Math.PI * 2;
+        const a2 = ((i + 1) / segs) * Math.PI * 2;
+        dashedPointsList.push(
+          new THREE.Vector3(Math.cos(a1) * radius, yPos, Math.sin(a1) * radius),
+          new THREE.Vector3(Math.cos(a2) * radius, yPos, Math.sin(a2) * radius)
+        );
+      }
+    }
+
+    function loadCase(index) {
+      currentCaseIndex = index;
+      const caseInfo = CASES[index];
+      const rawData = caseInfo.buildGeometry();
+
+      discoveredVertices.clear();
+      discoveredEdges.clear();
+      discoveredFaces.clear();
+
+      clearShapeGroup();
+
+      if (caseInfo.shapeType === 'polyhedron') {
+        const { vertices, edges, faces } = rawData;
+        currentShapeData = {
+          vertexCount: vertices.length,
+          edgeCount: edges.length,
+          faceCount: faces.length
+        };
+
+        const vecs = vertices.map(v => new THREE.Vector3(v[0], v[1], v[2]));
+
+        // A. Bangun Sisi (Faces)
+        faces.forEach((faceIndices, fIdx) => {
+          const positions = [];
+          for (let i = 1; i < faceIndices.length - 1; i++) {
+            const v0 = vecs[faceIndices[0]];
+            const v1 = vecs[faceIndices[i]];
+            const v2 = vecs[faceIndices[i + 1]];
+            positions.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, v2.x, v2.y, v2.z);
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.computeVertexNormals();
+
+          const mesh = new THREE.Mesh(geo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+          mesh.userData = { type: 'face', index: fIdx };
+          shapeGroup.add(mesh);
+          faceMeshes.push(mesh);
+        });
+
+        // B. Bangun Rusuk (Edges)
+        const upVec = new THREE.Vector3(0, 1, 0);
+        edges.forEach((edgePair, eIdx) => {
+          const start = vecs[edgePair[0]];
+          const end = vecs[edgePair[1]];
+          const dir = new THREE.Vector3().subVectors(end, start);
+          const len = dir.length();
+          const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+
+          const cylGeo = new THREE.CylinderGeometry(0.052, 0.052, len, 12);
+          const cylMesh = new THREE.Mesh(cylGeo, isXRayMode ? MATERIALS.edgeXRay : MATERIALS.edgeNormal);
+          cylMesh.position.copy(mid);
+          cylMesh.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+          cylMesh.userData = { type: 'edge', index: eIdx };
+
+          const hitGeo = new THREE.CylinderGeometry(0.14, 0.14, len * 0.86, 8);
+          const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+          const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+          hitMesh.position.copy(mid);
+          hitMesh.quaternion.copy(cylMesh.quaternion);
+          hitMesh.userData = { type: 'edge', index: eIdx, visualMesh: cylMesh };
+
+          shapeGroup.add(cylMesh);
+          shapeGroup.add(hitMesh);
+          edgeMeshes.push({ visual: cylMesh, hitbox: hitMesh });
+        });
+
+        // Garis putus-putus khusus Mode X-Ray
+        const dashedPoints = [];
+        edges.forEach(([a, b]) => {
+          dashedPoints.push(vecs[a], vecs[b]);
+        });
+        const dashedGeo = new THREE.BufferGeometry().setFromPoints(dashedPoints);
+        const dashedMat = new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.16,
+          gapSize: 0.1,
+          transparent: true,
+          opacity: 0.9,
+          depthTest: false
+        });
+        xrayBackLineSegments = new THREE.LineSegments(dashedGeo, dashedMat);
+        xrayBackLineSegments.computeLineDistances();
+        xrayBackLineSegments.visible = isXRayMode;
+        shapeGroup.add(xrayBackLineSegments);
+
+        // C. Bangun Titik Sudut (Vertices)
+        const sphereGeo = new THREE.SphereGeometry(0.145, 20, 20);
+        vecs.forEach((pos, vIdx) => {
+          const sphereMesh = new THREE.Mesh(sphereGeo, isXRayMode ? MATERIALS.vertexXRay : MATERIALS.vertexNormal);
+          sphereMesh.position.copy(pos);
+          sphereMesh.userData = { type: 'vertex', index: vIdx };
+          shapeGroup.add(sphereMesh);
+          vertexMeshes.push(sphereMesh);
+        });
+
+      } else if (caseInfo.shapeType === 'cylinder') {
+        // ==================== TABUNG ====================
+        const { radius, height } = rawData;
+        const halfH = height / 2;
+        currentShapeData = { vertexCount: 0, edgeCount: 2, faceCount: 3 };
+
+        // Sisi 0: Tutup Atas (Lingkaran)
+        const topCapGeo = new THREE.CircleGeometry(radius, 48);
+        const topCapMesh = new THREE.Mesh(topCapGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        topCapMesh.rotation.x = -Math.PI / 2;
+        topCapMesh.position.y = halfH;
+        topCapMesh.userData = { type: 'face', index: 0 };
+        shapeGroup.add(topCapMesh);
+        faceMeshes.push(topCapMesh);
+
+        // Sisi 1: Alas Bawah (Lingkaran)
+        const botCapGeo = new THREE.CircleGeometry(radius, 48);
+        const botCapMesh = new THREE.Mesh(botCapGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        botCapMesh.rotation.x = Math.PI / 2;
+        botCapMesh.position.y = -halfH;
+        botCapMesh.userData = { type: 'face', index: 1 };
+        shapeGroup.add(botCapMesh);
+        faceMeshes.push(botCapMesh);
+
+        // Sisi 2: Selimut Tabung (Silinder terbuka atas & bawah)
+        const sideWallGeo = new THREE.CylinderGeometry(radius, radius, height, 48, 1, true);
+        const sideWallMesh = new THREE.Mesh(sideWallGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        sideWallMesh.userData = { type: 'face', index: 2 };
+        shapeGroup.add(sideWallMesh);
+        faceMeshes.push(sideWallMesh);
+
+        // 2 Rusuk Lengkung Melingkar (Atas & Bawah)
+        const dashedPoints = [];
+        createCircularEdge(radius, halfH, 0, dashedPoints);
+        createCircularEdge(radius, -halfH, 1, dashedPoints);
+
+        const dashedGeo = new THREE.BufferGeometry().setFromPoints(dashedPoints);
+        const dashedMat = new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.14,
+          gapSize: 0.09,
+          transparent: true,
+          opacity: 0.92,
+          depthTest: false
+        });
+        xrayBackLineSegments = new THREE.LineSegments(dashedGeo, dashedMat);
+        xrayBackLineSegments.computeLineDistances();
+        xrayBackLineSegments.visible = isXRayMode;
+        shapeGroup.add(xrayBackLineSegments);
+
+      } else if (caseInfo.shapeType === 'cone') {
+        // ==================== KERUCUT ====================
+        const { radius, height } = rawData;
+        const halfH = height / 2;
+        currentShapeData = { vertexCount: 1, edgeCount: 1, faceCount: 2 };
+
+        // Sisi 0: Alas Bawah (Lingkaran)
+        const botCapGeo = new THREE.CircleGeometry(radius, 48);
+        const botCapMesh = new THREE.Mesh(botCapGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        botCapMesh.rotation.x = Math.PI / 2;
+        botCapMesh.position.y = -halfH;
+        botCapMesh.userData = { type: 'face', index: 0 };
+        shapeGroup.add(botCapMesh);
+        faceMeshes.push(botCapMesh);
+
+        // Sisi 1: Selimut Kerucut (Terbuka di bagian alas)
+        const coneWallGeo = new THREE.ConeGeometry(radius, height, 48, 1, true);
+        const coneWallMesh = new THREE.Mesh(coneWallGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        coneWallMesh.userData = { type: 'face', index: 1 };
+        shapeGroup.add(coneWallMesh);
+        faceMeshes.push(coneWallMesh);
+
+        // 1 Rusuk Lengkung di Alas
+        const dashedPoints = [];
+        createCircularEdge(radius, -halfH, 0, dashedPoints);
+
+        // Tambahkan garis proyeksi sinar-X tipis dari puncak ke tepi alas untuk kedalaman hologram
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          dashedPoints.push(
+            new THREE.Vector3(0, halfH, 0),
+            new THREE.Vector3(Math.cos(ang) * radius, -halfH, Math.sin(ang) * radius)
+          );
+        }
+
+        const dashedGeo = new THREE.BufferGeometry().setFromPoints(dashedPoints);
+        const dashedMat = new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.14,
+          gapSize: 0.09,
+          transparent: true,
+          opacity: 0.88,
+          depthTest: false
+        });
+        xrayBackLineSegments = new THREE.LineSegments(dashedGeo, dashedMat);
+        xrayBackLineSegments.computeLineDistances();
+        xrayBackLineSegments.visible = isXRayMode;
+        shapeGroup.add(xrayBackLineSegments);
+
+        // 1 Titik Sudut (Titik Puncak di Atas)
+        const apexGeo = new THREE.SphereGeometry(0.155, 22, 22);
+        const apexMesh = new THREE.Mesh(apexGeo, isXRayMode ? MATERIALS.vertexXRay : MATERIALS.vertexNormal);
+        apexMesh.position.set(0, halfH, 0);
+        apexMesh.userData = { type: 'vertex', index: 0 };
+        shapeGroup.add(apexMesh);
+        vertexMeshes.push(apexMesh);
+
+      } else if (caseInfo.shapeType === 'sphere') {
+        // ==================== BOLA ====================
+        const { radius } = rawData;
+        currentShapeData = { vertexCount: 0, edgeCount: 0, faceCount: 1 };
+
+        // Sisi 0: 1 Sisi Lengkung Bola Penuh
+        const sphereGeo = new THREE.SphereGeometry(radius, 48, 36);
+        const sphereMesh = new THREE.Mesh(sphereGeo, isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal);
+        sphereMesh.userData = { type: 'face', index: 0 };
+        shapeGroup.add(sphereMesh);
+        faceMeshes.push(sphereMesh);
+
+        // Garis Lintang & Bujur Hologram Non-Interaktif (Hanya tampil saat Mode X-Ray aktif)
+        const latLongPoints = [];
+        const segs = 64;
+        // 3 Lingkaran Lintang (Ekuator, Lintang Utara, Lintang Selatan)
+        [-0.72, 0, 0.72].forEach(yFrac => {
+          const y = yFrac * radius;
+          const rRing = Math.sqrt(Math.max(0, radius * radius - y * y));
+          for (let i = 0; i < segs; i++) {
+            const a1 = (i / segs) * Math.PI * 2;
+            const a2 = ((i + 1) / segs) * Math.PI * 2;
+            latLongPoints.push(
+              new THREE.Vector3(Math.cos(a1) * rRing, y, Math.sin(a1) * rRing),
+              new THREE.Vector3(Math.cos(a2) * rRing, y, Math.sin(a2) * rRing)
+            );
+          }
+        });
+        // 4 Lingkaran Bujur (Meridian)
+        for (let m = 0; m < 4; m++) {
+          const phi = (m * Math.PI) / 4;
+          for (let i = 0; i < segs; i++) {
+            const theta1 = (i / segs) * Math.PI * 2;
+            const theta2 = ((i + 1) / segs) * Math.PI * 2;
+            latLongPoints.push(
+              new THREE.Vector3(
+                Math.sin(theta1) * Math.cos(phi) * radius,
+                Math.cos(theta1) * radius,
+                Math.sin(theta1) * Math.sin(phi) * radius
+              ),
+              new THREE.Vector3(
+                Math.sin(theta2) * Math.cos(phi) * radius,
+                Math.cos(theta2) * radius,
+                Math.sin(theta2) * Math.sin(phi) * radius
+              )
+            );
+          }
+        }
+
+        const latLongGeo = new THREE.BufferGeometry().setFromPoints(latLongPoints);
+        const latLongMat = new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.14,
+          gapSize: 0.09,
+          transparent: true,
+          opacity: 0.75,
+          depthTest: false
+        });
+        xrayBackLineSegments = new THREE.LineSegments(latLongGeo, latLongMat);
+        xrayBackLineSegments.computeLineDistances();
+        xrayBackLineSegments.visible = isXRayMode;
+        shapeGroup.add(xrayBackLineSegments);
+      }
+
+      updateAllMaterials();
+      updateUI();
+      renderCaseTabs();
+    }
+
+    // =========================================================================
+    // 5. PEMBARUAN VISUAL MATERIAL (NORMAL VS X-RAY VS DITEMUKAN)
+    // =========================================================================
+    function updateAllMaterials() {
+      if (xrayBackLineSegments) {
+        xrayBackLineSegments.visible = isXRayMode;
+      }
+
+      // Perbarui Sisi
+      faceMeshes.forEach((mesh, idx) => {
+        const found = discoveredFaces.has(idx);
+        const isHovered = hoveredObject && hoveredObject.type === 'face' && hoveredObject.index === idx;
+        if (isHovered && !found) {
+          mesh.material = MATERIALS.faceHover;
+        } else if (found) {
+          mesh.material = isXRayMode ? MATERIALS.faceDiscoveredXRay : MATERIALS.faceDiscoveredNormal;
+        } else {
+          mesh.material = isXRayMode ? MATERIALS.faceXRay : MATERIALS.faceNormal;
+        }
+        mesh.renderOrder = isXRayMode ? 1 : 0;
+      });
+
+      // Perbarui Rusuk
+      edgeMeshes.forEach(({ visual }, idx) => {
+        const found = discoveredEdges.has(idx);
+        const isHovered = hoveredObject && hoveredObject.type === 'edge' && hoveredObject.index === idx;
+        const isTorus = visual.geometry && visual.geometry.type === 'TorusGeometry';
+        if (isHovered && !found) {
+          visual.material = MATERIALS.edgeHover;
+          visual.scale.set(isTorus ? 1.03 : 1.4, isTorus ? 1.03 : 1, isTorus ? 1.5 : 1.4);
+        } else if (found) {
+          visual.material = MATERIALS.edgeDiscovered;
+          visual.scale.set(isTorus ? 1.015 : 1.22, isTorus ? 1.015 : 1, isTorus ? 1.35 : 1.22);
+        } else {
+          visual.material = isXRayMode ? MATERIALS.edgeXRay : MATERIALS.edgeNormal;
+          visual.scale.set(1, 1, 1);
+        }
+        visual.renderOrder = isXRayMode ? 3 : 2;
+      });
+
+      // Perbarui Titik Sudut
+      vertexMeshes.forEach((mesh, idx) => {
+        const found = discoveredVertices.has(idx);
+        const isHovered = hoveredObject && hoveredObject.type === 'vertex' && hoveredObject.index === idx;
+        if (isHovered && !found) {
+          mesh.material = MATERIALS.vertexHover;
+          mesh.scale.set(1.35, 1.35, 1.35);
+        } else if (found) {
+          mesh.material = MATERIALS.vertexDiscovered;
+          mesh.scale.set(1.25, 1.25, 1.25);
+        } else {
+          mesh.material = isXRayMode ? MATERIALS.vertexXRay : MATERIALS.vertexNormal;
+          mesh.scale.set(1, 1, 1);
+        }
+        mesh.renderOrder = 4;
+      });
+    }
+
+    function toggleXRay() {
+      isXRayMode = !isXRayMode;
+      playSound(isXRayMode ? 'xray-on' : 'xray-off');
+
+      document.body.classList.toggle('xray-active', isXRayMode);
+
+      const btn = document.getElementById('btn-xray');
+      const label = document.getElementById('btn-xray-label');
+      const pill = document.getElementById('scanner-status-pill');
+      const dot = document.getElementById('scanner-dot');
+      const statusText = document.getElementById('scanner-status-text');
+
+      if (isXRayMode) {
+        btn.classList.add('btn-xray-on');
+        label.textContent = 'PEMINDAI X-RAY: AKTIF';
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/90 border border-cyan-400/70 backdrop-blur-md text-xs font-bold text-cyan-200 shadow-lg shadow-cyan-500/20';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        statusText.textContent = 'SINAR-X AKTIF (Kerangka Tembus Pandang)';
+      } else {
+        btn.classList.remove('btn-xray-on');
+        label.textContent = 'AKTIFKAN X-RAY';
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/85 border border-slate-700 backdrop-blur-md text-xs font-semibold text-slate-300 shadow-md';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        statusText.textContent = 'MODE NORMAL (Permukaan Solid)';
+      }
+
+      updateAllMaterials();
+    }
+
+    function setToolMode(mode) {
+      currentToolMode = mode;
+      const modes = ['all', 'vertex', 'edge', 'face'];
+      modes.forEach(m => {
+        const el = document.getElementById(`tool-${m}`);
+        if (m === mode) {
+          el.className = 'tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950 shadow';
+        } else {
+          el.className = 'tool-btn flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. INTERAKSI POINTER, DRAG 360°, & RAYCASTING TAP-AND-TAG
+    // =========================================================================
+    function getRayTargets() {
+      const vTargets = vertexMeshes;
+      const eTargets = edgeMeshes.map(e => e.hitbox);
+      const fTargets = faceMeshes;
+
+      if (currentToolMode === 'vertex') return vTargets;
+      if (currentToolMode === 'edge') return eTargets;
+      if (currentToolMode === 'face') return fTargets;
+      return [...vTargets, ...eTargets, ...fTargets];
+    }
+
+    function performRaycast(clientX, clientY) {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const targets = getRayTargets();
+      const intersects = raycaster.intersectObjects(targets, false);
+
+      if (intersects.length === 0) return null;
+
+      // Prioritaskan titik sudut > rusuk > sisi agar elemen kecil mudah diklik
+      let bestHit = null;
+      const priority = { vertex: 1, edge: 2, face: 3 };
+      for (const hit of intersects) {
+        const data = hit.object.userData;
+        if (!data || !data.type) continue;
+        if (!bestHit || priority[data.type] < priority[bestHit.type]) {
+          bestHit = data;
+        }
+      }
+      return bestHit;
+    }
+
+    function handleObjectClick(hitData, clientX, clientY) {
+      if (!hitData) return;
+
+      const { type, index } = hitData;
+      let isNewDiscovery = false;
+      let badgeText = '';
+      let badgeColor = '';
+
+      if (type === 'vertex') {
+        if (!discoveredVertices.has(index)) {
+          discoveredVertices.add(index);
+          isNewDiscovery = true;
+          badgeText = '+1 Titik Sudut!';
+          badgeColor = 'bg-pink-500 text-white border-pink-200';
+          playSound('vertex');
+        }
+      } else if (type === 'edge') {
+        if (!discoveredEdges.has(index)) {
+          discoveredEdges.add(index);
+          isNewDiscovery = true;
+          badgeText = '+1 Rusuk!';
+          badgeColor = 'bg-sky-500 text-slate-950 border-sky-200';
+          playSound('edge');
+        }
+      } else if (type === 'face') {
+        if (!discoveredFaces.has(index)) {
+          discoveredFaces.add(index);
+          isNewDiscovery = true;
+          badgeText = '+1 Sisi!';
+          badgeColor = 'bg-emerald-400 text-slate-950 border-emerald-100';
+          playSound('face');
+        }
+      }
+
+      if (isNewDiscovery) {
+        spawnFloatingBadge(clientX, clientY, badgeText, badgeColor);
+        updateAllMaterials();
+        updateUI();
+        checkCaseCompletion();
+      } else {
+        playSound('already');
+        showDetectiveToast('Bagian ini sudah ditandai, Agen!');
+      }
+    }
+
+    function setupPointerEvents(container) {
+      container.addEventListener('pointerdown', (e) => {
+        initAudio();
+        isDragging = true;
+        dragMoved = false;
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+            dragMoved = true;
+          }
+          targetRotation.y += dx * 0.0085;
+          targetRotation.x += dy * 0.0085;
+          targetRotation.x = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, targetRotation.x));
+          prevPointer = { x: e.clientX, y: e.clientY };
+        } else if (e.target === renderer.domElement) {
+          const hit = performRaycast(e.clientX, e.clientY);
+          const prevKey = hoveredObject ? `${hoveredObject.type}-${hoveredObject.index}` : '';
+          const nextKey = hit ? `${hit.type}-${hit.index}` : '';
+          if (prevKey !== nextKey) {
+            hoveredObject = hit;
+            renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
+            updateAllMaterials();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isDragging && !dragMoved && e.target === renderer.domElement) {
+          const hit = performRaycast(e.clientX, e.clientY);
+          handleObjectClick(hit, e.clientX, e.clientY);
+        }
+        isDragging = false;
+      });
+
+      // Zoom dengan roda mouse
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetZoom += e.deltaY * 0.003;
+        targetZoom = Math.max(3.6, Math.min(8.5, targetZoom));
+      }, { passive: false });
+    }
+
+    // =========================================================================
+    // 7. PEMBARUAN UI, NOTIFIKASI, & PENYELESAIAN KASUS
+    // =========================================================================
+    function spawnFloatingBadge(x, y, text, colorClasses) {
+      const badge = document.createElement('div');
+      badge.className = `floating-badge px-3 py-1 rounded-full font-display font-bold text-xs md:text-sm border shadow-lg ${colorClasses}`;
+      badge.style.left = `${x}px`;
+      badge.style.top = `${y - 12}px`;
+      badge.textContent = text;
+      document.body.appendChild(badge);
+      setTimeout(() => badge.remove(), 1150);
+    }
+
+    let toastTimeout = null;
+    function showDetectiveToast(msg) {
+      const toast = document.getElementById('detective-toast');
+      document.getElementById('detective-toast-text').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 1600);
+    }
+
+    function updateUI() {
+      const caseInfo = CASES[currentCaseIndex];
+      const totalV = currentShapeData.vertexCount;
+      const totalE = currentShapeData.edgeCount;
+      const totalF = currentShapeData.faceCount;
+
+      const foundV = discoveredVertices.size;
+      const foundE = discoveredEdges.size;
+      const foundF = discoveredFaces.size;
+
+      document.getElementById('case-badge').textContent = caseInfo.code;
+      document.getElementById('case-title').textContent = caseInfo.title;
+      document.getElementById('case-briefing').innerHTML = caseInfo.briefing;
+      document.getElementById('case-example').textContent = caseInfo.realExample;
+
+      const isSolved = solvedCases.has(currentCaseIndex);
+      const statusTag = document.getElementById('case-status-tag');
+      statusTag.textContent = isSolved ? '✅ Kasus Terpecahkan' : '🔍 Sedang Diselidiki';
+      statusTag.className = isSolved ? 'text-[11px] font-bold text-emerald-400' : 'text-[11px] font-semibold text-cyan-300';
+
+      // Tampilkan centang otomatis jika target unsur adalah 0 (misal Tabung/Bola)
+      document.getElementById('count-vertex').textContent = totalV === 0 ? '0 / 0 ✓' : `${foundV} / ${totalV}`;
+      document.getElementById('count-edge').textContent = totalE === 0 ? '0 / 0 ✓' : `${foundE} / ${totalE}`;
+      document.getElementById('count-face').textContent = totalF === 0 ? '0 / 0 ✓' : `${foundF} / ${totalF}`;
+
+      document.getElementById('bar-vertex').style.width = totalV === 0 ? '100%' : `${(foundV / totalV) * 100}%`;
+      document.getElementById('bar-edge').style.width = totalE === 0 ? '100%' : `${(foundE / totalE) * 100}%`;
+      document.getElementById('bar-face').style.width = totalF === 0 ? '100%' : `${(foundF / totalF) * 100}%`;
+
+      const totalFound = foundV + foundE + foundF;
+      const totalAll = totalV + totalE + totalF;
+      const pct = totalAll > 0 ? Math.round((totalFound / totalAll) * 100) : 100;
+      document.getElementById('total-progress-text').textContent = `${pct}% Terungkap`;
+
+      // Perbarui Pangkat Agen (4 Tingkat untuk 9 Kasus)
+      const solvedCount = solvedCases.size;
+      const rankEl = document.getElementById('agent-rank');
+      const rankIcon = document.getElementById('rank-icon');
+      if (solvedCount >= 9) {
+        rankEl.textContent = 'Legenda Klub';
+        rankIcon.textContent = '👑';
+      } else if (solvedCount >= 6) {
+        rankEl.textContent = 'Ketua Tim Detektif';
+        rankIcon.textContent = '🎖️';
+      } else if (solvedCount >= 3) {
+        rankEl.textContent = 'Detektif Geometri';
+        rankIcon.textContent = '🔎';
+      } else {
+        rankEl.textContent = 'Detektif Junior';
+        rankIcon.textContent = '🕵️';
+      }
+    }
+
+    function renderCaseTabs() {
+      const container = document.getElementById('case-tabs');
+      container.innerHTML = '';
+      CASES.forEach((c, idx) => {
+        const isActive = idx === currentCaseIndex;
+        const isDone = solvedCases.has(idx);
+        const btn = document.createElement('button');
+        btn.onclick = () => loadCase(idx);
+        btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 border ${
+          isActive
+            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400'
+            : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+        }`;
+        btn.innerHTML = `${isDone ? '<span>✅</span>' : ''}<span>${c.shortName}</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    function checkCaseCompletion() {
+      const totalV = currentShapeData.vertexCount;
+      const totalE = currentShapeData.edgeCount;
+      const totalF = currentShapeData.faceCount;
+
+      if (
+        discoveredVertices.size === totalV &&
+        discoveredEdges.size === totalE &&
+        discoveredFaces.size === totalF
+      ) {
+        solvedCases.add(currentCaseIndex);
+        updateUI();
+        renderCaseTabs();
+        playSound('win');
+
+        const caseInfo = CASES[currentCaseIndex];
+        document.getElementById('victory-title').textContent = `${caseInfo.code} Terpecahkan!`;
+        document.getElementById('victory-desc').innerHTML = `Hebat, Agen! Kamu berhasil memindai seluruh bagian <b>${caseInfo.shapeName}</b>.`;
+        document.getElementById('vic-v').textContent = totalV;
+        document.getElementById('vic-e').textContent = totalE;
+        document.getElementById('vic-f').textContent = totalF;
+        document.getElementById('victory-funfact').innerHTML = `💡 <b>Catatan Biro:</b> ${caseInfo.funFact}`;
+
+        const nextBtn = document.getElementById('btn-next-case');
+        if (currentCaseIndex < CASES.length - 1) {
+          nextBtn.textContent = 'Kasus Berikutnya ➔';
+        } else {
+          nextBtn.textContent = 'Ulangi dari Kasus #1 ↻';
+        }
+
+        setTimeout(() => {
+          const modal = document.getElementById('victory-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }, 450);
+      }
+    }
+
+    function closeVictoryModal() {
+      const modal = document.getElementById('victory-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function nextCase() {
+      closeVictoryModal();
+      const nextIdx = (currentCaseIndex + 1) % CASES.length;
+      loadCase(nextIdx);
+    }
+
+    function resetCurrentCase() {
+      playSound('xray-off');
+      loadCase(currentCaseIndex);
+      showDetectiveToast('Pemindaian brankas diulang!');
+    }
+
+    function openHelpModal() {
+      const modal = document.getElementById('help-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHelpModal() {
+      const modal = document.getElementById('help-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 8. LOOP ANIMASI & RESPONSIVE RESIZE
+    // =========================================================================
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer || !camera) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Rotasi halus (lerp) + sedikit rotasi otomatis pelan saat tidak disentuh
+      if (!isDragging) {
+        targetRotation.y += 0.0022;
+      }
+      currentRotation.x += (targetRotation.x - currentRotation.x) * 0.12;
+      currentRotation.y += (targetRotation.y - currentRotation.y) * 0.12;
+      currentZoom += (targetZoom - currentZoom) * 0.12;
+
+      if (shapeGroup) {
+        shapeGroup.rotation.x = currentRotation.x;
+        shapeGroup.rotation.y = currentRotation.y;
+      }
+      if (camera) {
+        camera.position.z = currentZoom;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+    };
+  </script>
+</body>
+</html>
